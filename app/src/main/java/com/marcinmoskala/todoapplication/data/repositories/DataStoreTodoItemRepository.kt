@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.IOException
@@ -40,19 +41,12 @@ class DataStoreTodoItemRepository @Inject constructor(
     }
 
     override fun observeTodoItems() = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
-        .map { preferences ->
-            val jsonString = preferences[TODO_ITEMS_KEY] ?: return@map Initial
+        .mapNotNull { preferences ->
+            val jsonString = preferences[TODO_ITEMS_KEY] ?: return@mapNotNull null
             try {
                 Json.decodeFromString<List<TodoItem>>(jsonString)
             } catch (e: Exception) {
-                Initial
+                emptyList()
             }
         }
         .distinctUntilChanged()
